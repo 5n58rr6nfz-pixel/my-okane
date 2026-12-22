@@ -29,7 +29,7 @@
           },
           boxShadow: {
             rose: '0 6px 20px rgba(229, 164, 179, 0.22)',
-            roseLg: '0 10px 28px rgba(229, 164, 179, 0.28)',
+            roseLg: '0 10px 28px rgba(229, 164, 179, 0.30)',
             nav: '0 -6px 24px rgba(229, 164, 179, 0.16)',
           }
         }
@@ -42,10 +42,11 @@
       -webkit-tap-highlight-color: transparent;
     }
     body {
-      background: linear-gradient(180deg, #FCF2F4 0%, #FFFBFB 36%);
+      background: linear-gradient(180deg, #FCF2F4 0%, #FFFBFB 38%);
       color: #6B5C5E;
       min-height: 100vh;
       font-feature-settings: "palt";
+      overflow-x: hidden;
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -70,7 +71,7 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .animate-popup {
-      animation: popUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: popUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .point-card-deco {
       position: relative;
@@ -81,8 +82,8 @@
       position: absolute;
       top: -36%;
       right: -20%;
-      width: 110px;
-      height: 110px;
+      width: 112px;
+      height: 112px;
       border-radius: 9999px;
       background: rgba(255, 255, 255, 0.22);
       pointer-events: none;
@@ -98,6 +99,25 @@
       background: rgba(255, 255, 255, 0.14);
       pointer-events: none;
     }
+    /* Long-press drag styles */
+    .fixed-item-card {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .fixed-item-card.dragging {
+      transform: scale(1.03);
+      box-shadow: 0 14px 32px rgba(216, 143, 160, 0.42);
+      opacity: 0.94;
+      z-index: 40;
+      position: relative;
+      border-color: #D88FA0 !important;
+      background: #FFF7F9 !important;
+    }
+    .fixed-item-card.drag-over {
+      border-top: 3px solid #D88FA0 !important;
+    }
     #confetti-canvas {
       position: fixed;
       inset: 0;
@@ -107,7 +127,7 @@
       z-index: 9999;
     }
     .pb-safe-nav {
-      padding-bottom: calc(5.8rem + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
     }
     .bottom-nav-safe {
       padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
@@ -122,8 +142,8 @@
   <!-- Main Mobile Container -->
   <div class="mx-auto max-w-md min-h-screen relative pb-safe-nav">
 
-    <!-- Fixed Sticky Header -->
-    <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-roseBorder px-5 py-3.5 flex items-center justify-between">
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-cream/92 backdrop-blur-md border-b border-roseBorder px-5 py-3.5 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-2xl bg-roseLight flex items-center justify-center text-lg shadow-sm">
           🌷
@@ -146,106 +166,210 @@
     <!-- Main Content -->
     <main class="px-4 pt-4 space-y-4">
 
-      <!-- ================================ -->
-      <!-- TAB 1: ホーム (Home / Assets)     -->
-      <!-- ================================ -->
+      <!-- ======================================= -->
+      <!-- TAB 1: ホーム (Home)                     -->
+      <!-- ======================================= -->
       <section id="tab-home" class="tab-page active space-y-4">
-        <!-- Total Assets Card -->
-        <div class="bg-white border border-roseBorder rounded-[24px] p-5 shadow-rose relative overflow-hidden">
-          <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-roseLight/70 pointer-events-none"></div>
-          <div class="relative">
-            <p class="text-xs font-medium text-cocoaMuted">総資産（現金貯金 ＋ NISA・投資）</p>
-            <p id="total-assets" class="text-3xl font-bold text-cocoa mt-1.5 tracking-tight">¥0</p>
-            <span id="profit-pill" class="inline-flex items-center gap-1 mt-2.5 px-3 py-1 rounded-full text-xs font-bold bg-roseLight text-roseDeep">
-              含み益 +¥0
-            </span>
+        <!-- 1. 主役カード：今月使えるお金（自由枠） -->
+        <div class="bg-white border border-roseBorder rounded-[24px] p-5 shadow-roseLg relative overflow-hidden">
+          <div class="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-roseLight/80 pointer-events-none"></div>
+          <div class="absolute -left-8 -bottom-10 w-24 h-24 rounded-full bg-blush pointer-events-none"></div>
+          <div class="relative text-center py-1">
+            <p class="text-xs font-bold text-roseDeep tracking-wide">今月使えるお金（自由枠）</p>
+            <p id="home-free-money" class="text-[40px] font-bold text-cocoa mt-1 tracking-tight leading-none">¥0</p>
+            <div class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-roseLight text-roseDeep text-xs font-bold">
+              <span>📅</span>
+              <span id="home-daily-budget">1日あたりの目安 ¥0（残り--日）</span>
+            </div>
+            <p id="home-formula-note" class="text-[10px] text-cocoaMuted mt-2.5">
+              給料 ¥200,000 − 積立 ¥50,000 − 固定費 ¥0
+            </p>
           </div>
         </div>
 
-        <!-- 2-Column Grid: Cash & Fixed Costs -->
-        <div class="grid grid-cols-2 gap-3">
-          <div class="bg-white border border-roseBorder rounded-[20px] p-4 shadow-rose">
-            <p class="text-[11px] font-medium text-cocoaMuted flex items-center gap-1">
-              <span>👛</span> 現金貯金
-            </p>
-            <p id="home-cash" class="text-xl font-bold text-cocoa mt-1.5">¥0</p>
+        <!-- 2. 内訳・口座別の目安カード -->
+        <div class="bg-white border border-roseBorder rounded-[22px] p-4 shadow-rose space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-cocoa flex items-center gap-1.5">
+                <span>💳</span> 内訳・口座別の目安
+              </p>
+              <p class="text-[10px] text-cocoaMuted mt-0.5">代表パターンと支払い方法の内訳</p>
+            </div>
+            <span id="home-fixed-total-badge" class="text-xs font-bold text-roseDeep bg-roseLight px-2.5 py-1 rounded-full">合計 ¥0</span>
           </div>
-          <div class="bg-white border border-roseBorder rounded-[20px] p-4 shadow-rose">
-            <p class="text-[11px] font-medium text-cocoaMuted flex items-center gap-1">
-              <span>📋</span> 毎月の固定費
-            </p>
-            <p id="home-fixed" class="text-xl font-bold text-roseDeep mt-1.5">¥0</p>
-          </div>
-        </div>
 
-        <!-- NISA / Investment Card -->
-        <div class="bg-white border border-roseBorder rounded-[24px] p-5 shadow-rose space-y-3">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-medium text-cocoaMuted flex items-center gap-1.5">
-              <span>📈</span> NISA・投資の評価額
-            </p>
-            <span id="home-invest-sub" class="text-[11px] font-bold text-[#4F735E] bg-[#E3F1E8] px-2.5 py-0.5 rounded-full">
-              +¥0
-            </span>
+          <!-- 代表固定費パターン切替 -->
+          <div>
+            <label for="home-pattern-select" class="block text-[10px] font-bold text-cocoaMuted mb-1">代表にする固定費パターン</label>
+            <select id="home-pattern-select"
+              class="w-full px-3 py-2 rounded-xl bg-blush border border-roseBorder text-xs font-bold text-cocoa focus:outline-none focus:ring-2 focus:ring-roseSoft/50"></select>
           </div>
-          <p id="home-invest" class="text-2xl font-bold text-cocoa">¥0</p>
-          <div class="flex gap-2 pt-1">
-            <button id="btn-edit-invest" type="button"
-              class="flex-1 py-2.5 px-3 rounded-2xl bg-blush border border-roseBorder text-cocoa text-xs font-bold active:scale-95 transition">
-              評価額を更新
+
+          <!-- Ratio Color Bar -->
+          <div class="w-full h-3.5 rounded-full bg-blush overflow-hidden flex border border-roseBorder/60">
+            <div id="bar-bank" class="h-full bg-[#8EC5B6] transition-all duration-300" style="width: 0%;"></div>
+            <div id="bar-card" class="h-full bg-[#E5A4B3] transition-all duration-300" style="width: 0%;"></div>
+            <div id="bar-other" class="h-full bg-[#C9B3DC] transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Legend Grid -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-[#F2F9F6] border border-[#DCECE6]">
+              <p class="text-[10px] font-bold text-[#4D7A6D]">口座振替</p>
+              <p id="sum-bank" class="text-xs font-bold text-cocoa mt-0.5">¥0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-[#FCF2F4] border border-roseBorder">
+              <p class="text-[10px] font-bold text-roseDeep">クレカ</p>
+              <p id="sum-card" class="text-xs font-bold text-cocoa mt-0.5">¥0</p>
+            </div>
+            <div class="p-2 rounded-xl bg-[#F6F2FA] border border-[#E5DAF0]">
+              <p class="text-[10px] font-bold text-[#7A6196]">その他</p>
+              <p id="sum-other" class="text-xs font-bold text-cocoa mt-0.5">¥0</p>
+            </div>
+          </div>
+
+          <!-- ふたり口座（ON/OFF切替） -->
+          <div class="p-3 rounded-2xl bg-blush/70 border border-roseBorder flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-cocoa flex items-center gap-1.5">
+                <span>🫶</span> ふたり口座（将来用）
+              </p>
+              <p class="text-[10px] text-cocoaMuted mt-0.5">
+                毎月 <span id="home-pair-amount" class="font-bold text-cocoa">¥70,000</span> を自由枠から差し引き
+              </p>
+            </div>
+            <button type="button" id="btn-toggle-pair"
+              class="shrink-0 w-12 h-7 rounded-full p-1 transition-colors duration-200 bg-[#E5D4D8] relative"
+              aria-label="ふたり口座のON/OFF切り替え">
+              <span id="pair-toggle-knob" class="block w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200"></span>
             </button>
-            <button id="btn-edit-cash" type="button"
-              class="flex-1 py-2.5 px-3 rounded-2xl bg-blush border border-roseBorder text-cocoa text-xs font-bold active:scale-95 transition">
-              貯金残高を編集
-            </button>
           </div>
         </div>
 
-        <!-- Big Primary Save Button -->
-        <button id="btn-quick-save" type="button"
-          class="w-full py-4 px-5 rounded-[20px] bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold shadow-roseLg active:scale-[0.98] transition flex items-center justify-center gap-2">
-          <span>✨</span> 貯金・積立を記録する！（+¥10,000）
-        </button>
+        <!-- 3. 積立口座カード（車検・大きい買い物用） -->
+        <div class="bg-white border border-roseBorder rounded-[22px] p-4 shadow-rose space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-cocoa flex items-center gap-1.5">
+                <span>🏦</span> 積立口座（別枠）
+              </p>
+              <p class="text-[10px] text-cocoaMuted mt-0.5">車検や大きい買い物用の備蓄</p>
+            </div>
+            <button type="button" id="btn-edit-reserve"
+              class="shrink-0 px-3 py-1.5 rounded-xl bg-roseLight text-[11px] font-bold text-roseDeep active:scale-95 transition">
+              編集
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-2xl bg-blush/65 border border-roseBorder">
+              <p class="text-[10px] font-medium text-cocoaMuted">現在の預金残高</p>
+              <p id="home-reserve-balance" class="text-lg font-bold text-cocoa mt-0.5">¥300,000</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-blush/65 border border-roseBorder">
+              <p class="text-[10px] font-medium text-cocoaMuted">毎月の積立額</p>
+              <p id="home-reserve-monthly" class="text-lg font-bold text-roseDeep mt-0.5">¥50,000</p>
+            </div>
+          </div>
+
+          <p id="home-reserve-memo" class="text-[11px] text-cocoaMuted bg-cream border border-roseBorder/80 rounded-xl px-3 py-2">
+            📝 メモ：車検・タイヤ・急な出費用
+          </p>
+        </div>
       </section>
 
-      <!-- ================================ -->
-      <!-- TAB 2: 固定費 (Fixed Costs)       -->
-      <!-- ================================ -->
+      <!-- ======================================= -->
+      <!-- TAB 2: 固定費 (Fixed Costs)              -->
+      <!-- ======================================= -->
       <section id="tab-fixed" class="tab-page space-y-3.5">
-        <!-- Summary Card -->
-        <div class="bg-white border border-roseBorder rounded-[24px] p-4 shadow-rose flex items-center justify-between gap-2">
-          <div>
-            <p class="text-[11px] font-medium text-cocoaMuted">固定費の合計</p>
-            <p id="fixed-total" class="text-2xl font-bold text-cocoa mt-0.5">¥0</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button id="btn-open-cat-modal" type="button"
-              class="px-3 py-2 rounded-2xl bg-blush border border-roseBorder text-cocoa text-xs font-bold active:scale-95 transition">
-              ＋カテゴリ
-            </button>
-            <button id="btn-open-fixed-modal" type="button"
-              class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-xs font-bold shadow-sm active:scale-95 transition">
-              ＋固定費
+        <!-- Pattern Switcher (Max 5) -->
+        <div class="bg-white border border-roseBorder rounded-[20px] p-3 shadow-rose space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <p class="text-[11px] font-bold text-cocoaMuted">固定費パターン（最大5つ）</p>
+            <button type="button" id="btn-rename-pattern"
+              class="text-[10px] font-bold text-roseDeep bg-roseLight px-2.5 py-0.5 rounded-full active:scale-95 transition">
+              名前変更
             </button>
           </div>
+          <div id="pattern-chips-row" class="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar"></div>
+        </div>
+
+        <!-- Salary & Main Fixed Cost Summary Card -->
+        <div class="bg-white border border-roseBorder rounded-[22px] p-4 shadow-rose space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-roseBorder/80">
+            <label for="fixed-salary-input" class="text-xs font-bold text-cocoa flex items-center gap-1.5 shrink-0">
+              <span>💰</span> 給料（手取り）
+            </label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs text-cocoaMuted">¥</span>
+              <input id="fixed-salary-input" type="number" min="0" step="1000"
+                class="w-32 px-3 py-1.5 rounded-xl bg-blush border border-roseBorder text-right text-sm font-bold text-cocoa focus:outline-none focus:ring-2 focus:ring-roseSoft/50" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <p class="text-[11px] font-medium text-cocoaMuted">固定費 全額</p>
+              <p id="fixed-total-main" class="text-2xl font-bold text-roseDeep mt-0.5">¥0</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] font-medium text-cocoaMuted">給料から引いた残高</p>
+              <p id="fixed-remaining-main" class="text-2xl font-bold text-[#4D7A6D] mt-0.5">¥0</p>
+            </div>
+          </div>
+
+          <!-- Progress Bar: Fixed Cost Ratio vs Remaining -->
+          <div class="space-y-1">
+            <div class="w-full h-3 rounded-full bg-[#E3F1E8] overflow-hidden flex">
+              <div id="fixed-ratio-bar" class="h-full bg-gradient-to-r from-roseSoft to-roseDeep transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-bold">
+              <span id="fixed-ratio-text" class="text-roseDeep">固定費 0%</span>
+              <span id="remaining-ratio-text" class="text-[#4D7A6D]">残り予算 100%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2">
+          <button id="btn-open-cat-modal" type="button"
+            class="flex-1 py-2.5 rounded-2xl bg-white border border-roseBorder text-cocoa text-xs font-bold shadow-sm active:scale-95 transition">
+            ＋カテゴリ追加
+          </button>
+          <button id="btn-open-fixed-modal" type="button"
+            class="flex-[1.6] py-2.5 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-xs font-bold shadow-rose active:scale-95 transition">
+            ＋固定費を追加
+          </button>
+        </div>
+
+        <!-- Payment Method Filter -->
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-payfilter="all" class="pay-filter-btn flex-1 py-1.5 rounded-full text-[11px] font-bold border bg-roseSoft text-white border-roseSoft transition">すべて</button>
+          <button type="button" data-payfilter="bank" class="pay-filter-btn flex-1 py-1.5 rounded-full text-[11px] font-bold border bg-white text-cocoaMuted border-roseBorder transition">口座振替</button>
+          <button type="button" data-payfilter="card" class="pay-filter-btn flex-1 py-1.5 rounded-full text-[11px] font-bold border bg-white text-cocoaMuted border-roseBorder transition">クレカ</button>
         </div>
 
         <!-- Category Filter Chips -->
-        <div id="cat-filter-row" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+        <div id="cat-filter-row" class="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar"></div>
 
-        <!-- Fixed Cost Items List -->
+        <!-- Hint for Tap & Long-press -->
+        <p class="text-[10px] text-cocoaMuted text-center">
+          タップで編集・削除 ／ 長押しして上下にドラッグで並べ替え
+        </p>
+
+        <!-- Fixed Cost Cards List (Sortable) -->
         <div id="fixed-list" class="space-y-2.5"></div>
       </section>
 
-      <!-- ================================ -->
-      <!-- TAB 3: ポイント (Point Cards)     -->
-      <!-- ================================ -->
+      <!-- ======================================= -->
+      <!-- TAB 3: ポイント (Point Cards)            -->
+      <!-- ======================================= -->
       <section id="tab-points" class="tab-page space-y-3.5">
-        <!-- Header Card -->
-        <div class="bg-white border border-roseBorder rounded-[24px] p-4 shadow-rose flex items-center justify-between">
+        <div class="bg-white border border-roseBorder rounded-[22px] p-4 shadow-rose flex items-center justify-between">
           <div>
             <p class="text-sm font-bold text-cocoa">登録ポイントカード</p>
-            <p class="text-[11px] text-cocoaMuted mt-0.5">よく使うカードを並べて整理</p>
+            <p class="text-[11px] text-cocoaMuted mt-0.5">タップで使えるお店・還元率を登録</p>
           </div>
           <button id="btn-open-point-modal" type="button"
             class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-xs font-bold shadow-sm active:scale-95 transition shrink-0">
@@ -253,16 +377,14 @@
           </button>
         </div>
 
-        <!-- 2-Column Stylized Point Cards -->
         <div id="point-grid" class="grid grid-cols-2 gap-3"></div>
       </section>
 
-      <!-- ================================ -->
-      <!-- TAB 4: お店 (Shops)               -->
-      <!-- ================================ -->
+      <!-- ======================================= -->
+      <!-- TAB 4: お店 (Shops)                      -->
+      <!-- ======================================= -->
       <section id="tab-shops" class="tab-page space-y-3.5">
-        <!-- Header Card -->
-        <div class="bg-white border border-roseBorder rounded-[24px] p-4 shadow-rose flex items-center justify-between">
+        <div class="bg-white border border-roseBorder rounded-[22px] p-4 shadow-rose flex items-center justify-between">
           <div>
             <p class="text-sm font-bold text-cocoa">よく使うお店別ポイント</p>
             <p class="text-[11px] text-cocoaMuted mt-0.5">タップして使えるポイント(%)を管理</p>
@@ -273,7 +395,6 @@
           </button>
         </div>
 
-        <!-- 2-Column Shop Cards -->
         <div id="shop-grid" class="grid grid-cols-2 gap-3"></div>
       </section>
 
@@ -312,27 +433,94 @@
     <div id="toast-text" class="px-5 py-2.5 rounded-full bg-white/95 border border-roseBorder text-cocoa text-xs font-bold shadow-roseLg"></div>
   </div>
 
+  <!-- Hidden file input for JSON restore -->
+  <input id="json-import-input" type="file" accept="application/json,.json" class="hidden" />
+
   <script>
-    const STORAGE_KEY = "yuru_kakeibo_milky_v1";
+    const STORAGE_KEY = "yuru_kakeibo_full_v1";
+
+    const EMOJI_PALETTE = ["❤️‍🩹", "💰", "💅", "🏠", "📱", "🎵", "💡", "🚗", "💊", "🎀", "🍔", "✨"];
+
+    const PAY_METHOD_META = {
+      bank: { label: "口座振替", bg: "#E8F5EF", text: "#437566" },
+      card: { label: "クレカ", bg: "#FBE9EE", text: "#C57184" },
+      other: { label: "その他", bg: "#F3EDF9", text: "#745994" }
+    };
 
     const DEFAULT_STATE = {
-      cash: 250000,
+      salary: 200000,
+      cash: 300000,
       invest: 420000,
       profit: 45000,
+      reserveMonthly: 50000,
+      reserveBalance: 300000,
+      reserveMemo: "車検・タイヤ・急な出費用",
+      pairEnabled: false,
+      pairAmount: 70000,
+      homePatternId: "pat1",
+      activePatternId: "pat1",
+      accounts: [
+        { id: "acc_main", name: "メイン口座", role: "給料振込・引き落とし", isMain: true, enabled: true, transfer: 0 },
+        { id: "acc_save", name: "積立口座", role: "先取り貯金・積立", isMain: false, enabled: true, transfer: 50000 },
+        { id: "acc_pair", name: "ふたり口座", role: "将来の共有口座", isMain: false, enabled: false, transfer: 70000 }
+      ],
       categories: [
         { id: "c1", name: "住まい・生活", color: "#F7D9E0" },
         { id: "c2", name: "通信・サブスク", color: "#E6E0F4" },
-        { id: "c3", name: "美容・自分", color: "#FBE5D6" }
+        { id: "c3", name: "美容・自分", color: "#FBE5D6" },
+        { id: "c4", name: "保険・安心", color: "#DCECE3" }
       ],
-      fixed: [
-        { id: "f1", name: "家賃・共益費", amount: 62000, icon: "🏠", catId: "c1" },
-        { id: "f2", name: "スマホ代", amount: 2980, icon: "📱", catId: "c2" },
-        { id: "f3", name: "音楽サブスク", amount: 980, icon: "🎵", catId: "c2" }
+      patterns: [
+        {
+          id: "pat1",
+          name: "ひとり暮らし・今",
+          items: [
+            { id: "f1", name: "スマホ代", amount: 2980, icon: "📱", catId: "c2", payMethod: "card", accountId: "acc_main" },
+            { id: "f2", name: "音楽サブスク", amount: 980, icon: "🎵", catId: "c2", payMethod: "card", accountId: "acc_main" },
+            { id: "f3", name: "医療保険", amount: 3500, icon: "❤️‍🩹", catId: "c4", payMethod: "bank", accountId: "acc_main" },
+            { id: "f4", name: "ネイル・美容", amount: 8500, icon: "💅", catId: "c3", payMethod: "card", accountId: "acc_main" }
+          ]
+        },
+        {
+          id: "pat2",
+          name: "ふたり暮らし予定",
+          items: [
+            { id: "f21", name: "ふたり口座へ移動", amount: 70000, icon: "💰", catId: "c1", payMethod: "bank", accountId: "acc_pair" },
+            { id: "f22", name: "スマホ代", amount: 2980, icon: "📱", catId: "c2", payMethod: "card", accountId: "acc_main" },
+            { id: "f23", name: "医療保険", amount: 3500, icon: "❤️‍🩹", catId: "c4", payMethod: "bank", accountId: "acc_main" },
+            { id: "f24", name: "ネイル・美容", amount: 8500, icon: "💅", catId: "c3", payMethod: "card", accountId: "acc_main" }
+          ]
+        }
       ],
       points: [
-        { id: "p1", name: "dポイント", note: "マック・ローソン", color: "#E598A8" },
-        { id: "p2", name: "楽天ポイント", note: "ENEOS・街のお店", color: "#D88FA0" },
-        { id: "p3", name: "Vポイント", note: "コンビニ・カフェ", color: "#C4A8CE" }
+        {
+          id: "p1",
+          name: "楽天ポイント",
+          note: "街のお店・ENEOSなど",
+          color: "#D88FA0",
+          shops: [
+            { name: "マクドナルド", rate: "0.5", rule: "200円＝1pt" },
+            { name: "ENEOS", rate: "0.5", rule: "200円＝1pt" }
+          ]
+        },
+        {
+          id: "p2",
+          name: "dポイント",
+          note: "マック・ローソン",
+          color: "#E598A8",
+          shops: [
+            { name: "マクドナルド", rate: "0.5", rule: "200円＝1pt" }
+          ]
+        },
+        {
+          id: "p3",
+          name: "Vポイント",
+          note: "コンビニ・カフェ",
+          color: "#C4A8CE",
+          shops: [
+            { name: "セブン-イレブン", rate: "7.0", rule: "200円ごと最大7%" }
+          ]
+        }
       ],
       shops: [
         {
@@ -341,8 +529,8 @@
           emoji: "🍔",
           img: "",
           rates: [
-            { name: "dポイント", rate: "0.5" },
-            { name: "楽天ポイント", rate: "0.5" }
+            { name: "dポイント", rate: "0.5", rule: "200円＝1pt" },
+            { name: "楽天ポイント", rate: "0.5", rule: "200円＝1pt" }
           ]
         },
         {
@@ -351,9 +539,8 @@
           emoji: "⛽",
           img: "",
           rates: [
-            { name: "楽天ポイント", rate: "0.5" },
-            { name: "Vポイント", rate: "0.5" },
-            { name: "dポイント", rate: "0.5" }
+            { name: "楽天ポイント", rate: "0.5", rule: "200円＝1pt" },
+            { name: "Vポイント", rate: "0.5", rule: "200円＝1pt" }
           ]
         },
         {
@@ -362,8 +549,8 @@
           emoji: "🏪",
           img: "",
           rates: [
-            { name: "Vポイント", rate: "7.0" },
-            { name: "nanaco", rate: "1.0" }
+            { name: "Vポイント", rate: "7.0", rule: "タッチ決済" },
+            { name: "nanaco", rate: "1.0", rule: "200円＝2pt" }
           ]
         },
         {
@@ -372,14 +559,12 @@
           emoji: "👕",
           img: "",
           rates: [
-            { name: "PayPay", rate: "0.5" },
-            { name: "楽天ペイ", rate: "1.0" }
+            { name: "楽天ペイ", rate: "1.0", rule: "100円＝1pt" },
+            { name: "PayPay", rate: "0.5", rule: "200円＝1pt" }
           ]
         }
       ]
     };
-
-    const FIXED_EMOJIS = ["🏠", "💡", "📱", "🎵", "📺", "📶", "💄", "🏋️", "🚗", "🛡️", "☕", "📝"];
 
     function uid() {
       return "id_" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
@@ -403,7 +588,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(DEFAULT_STATE);
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.shops) || !Array.isArray(parsed.fixed)) {
+        if (!Array.isArray(parsed.patterns) || !Array.isArray(parsed.accounts)) {
           return structuredClone(DEFAULT_STATE);
         }
         return parsed;
@@ -413,8 +598,13 @@
     }
 
     let state = loadState();
-    let activeCat = "all";
+    let activeCatFilter = "all";
+    let activePayFilter = "all";
     let toastTimer = null;
+
+    function getPattern(id) {
+      return state.patterns.find((p) => p.id === id) || state.patterns[0];
+    }
 
     function saveState() {
       try {
@@ -542,7 +732,7 @@
     });
 
     /* ================================
-     * Rendering
+     * Render All
      * ================================ */
     function renderAll() {
       renderHome();
@@ -552,82 +742,541 @@
     }
 
     function renderHome() {
-      const fixedSum = state.fixed.reduce((s, f) => s + Number(f.amount || 0), 0);
-      const total = Number(state.cash) + Number(state.invest);
-      const profitSign = state.profit >= 0 ? "+" : "";
+      // 代表パターン
+      const sel = document.getElementById("home-pattern-select");
+      if (!state.patterns.some((p) => p.id === state.homePatternId)) {
+        state.homePatternId = state.patterns[0].id;
+      }
+      sel.innerHTML = state.patterns.map((p) =>
+        `<option value="${p.id}" ${p.id === state.homePatternId ? "selected" : ""}>${escapeHtml(p.name)}</option>`
+      ).join("");
 
-      document.getElementById("total-assets").textContent = yen(total);
-      document.getElementById("profit-pill").textContent = `含み益 ${profitSign}${yen(state.profit)}`;
-      document.getElementById("home-cash").textContent = yen(state.cash);
-      document.getElementById("home-fixed").textContent = yen(fixedSum);
-      document.getElementById("home-invest").textContent = yen(state.invest);
-      document.getElementById("home-invest-sub").textContent = `${profitSign}${yen(state.profit)}`;
+      const pat = getPattern(state.homePatternId);
+      const items = pat.items || [];
+
+      // 支払い方法別集計
+      let sumBank = 0, sumCard = 0, sumOther = 0;
+      items.forEach((it) => {
+        const amt = Number(it.amount || 0);
+        if (it.payMethod === "bank") sumBank += amt;
+        else if (it.payMethod === "card") sumCard += amt;
+        else sumOther += amt;
+      });
+      const totalFixed = sumBank + sumCard + sumOther;
+
+      // 積立・ふたり口座
+      const reserveMonthly = Number(state.reserveMonthly ?? 50000);
+      const reserveBalance = Number(state.reserveBalance ?? 300000);
+      const pairEnabled = Boolean(state.pairEnabled);
+      const pairAmount = Number(state.pairAmount ?? 70000);
+      const pairDeduct = pairEnabled ? pairAmount : 0;
+
+      // 今月使えるお金（自由枠）
+      const freeMoney = Number(state.salary || 0) - reserveMonthly - totalFixed - pairDeduct;
+
+      // 今月の残り日数
+      const now = new Date();
+      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const remainDays = Math.max(1, lastDay - now.getDate() + 1);
+      const dailyBudget = Math.floor(freeMoney / remainDays);
+
+      const freeEl = document.getElementById("home-free-money");
+      freeEl.textContent = yen(freeMoney);
+      freeEl.className = `text-[40px] font-bold mt-1 tracking-tight leading-none ${freeMoney >= 0 ? "text-cocoa" : "text-roseDeep"}`;
+
+      document.getElementById("home-daily-budget").textContent =
+        `1日あたりの目安 ${yen(dailyBudget)}（残り${remainDays}日）`;
+
+      document.getElementById("home-formula-note").textContent =
+        `給料 ${yen(state.salary)} − 積立 ${yen(reserveMonthly)} − 固定費 ${yen(totalFixed)}${pairEnabled ? ` − ふたり口座 ${yen(pairAmount)}` : ""}`;
+
+      // 支払い方法別内訳
+      document.getElementById("home-fixed-total-badge").textContent = `合計 ${yen(totalFixed)}`;
+      document.getElementById("sum-bank").textContent = yen(sumBank);
+      document.getElementById("sum-card").textContent = yen(sumCard);
+      document.getElementById("sum-other").textContent = yen(sumOther);
+
+      const bW = totalFixed > 0 ? (sumBank / totalFixed) * 100 : 0;
+      const cW = totalFixed > 0 ? (sumCard / totalFixed) * 100 : 0;
+      const oW = totalFixed > 0 ? (sumOther / totalFixed) * 100 : 0;
+      document.getElementById("bar-bank").style.width = `${bW}%`;
+      document.getElementById("bar-card").style.width = `${cW}%`;
+      document.getElementById("bar-other").style.width = `${oW}%`;
+
+      // ふたり口座トグル
+      document.getElementById("home-pair-amount").textContent = yen(pairAmount);
+      const toggleBtn = document.getElementById("btn-toggle-pair");
+      const knob = document.getElementById("pair-toggle-knob");
+      if (pairEnabled) {
+        toggleBtn.className = "shrink-0 w-12 h-7 rounded-full p-1 transition-colors duration-200 bg-roseDeep relative";
+        knob.style.transform = "translateX(20px)";
+      } else {
+        toggleBtn.className = "shrink-0 w-12 h-7 rounded-full p-1 transition-colors duration-200 bg-[#E5D4D8] relative";
+        knob.style.transform = "translateX(0px)";
+      }
+
+      // 積立口座カード
+      document.getElementById("home-reserve-balance").textContent = yen(reserveBalance);
+      document.getElementById("home-reserve-monthly").textContent = yen(reserveMonthly);
+      document.getElementById("home-reserve-memo").textContent = `📝 メモ：${state.reserveMemo || "なし"}`;
     }
 
+    document.getElementById("home-pattern-select").addEventListener("change", (e) => {
+      state.homePatternId = e.target.value;
+      saveState();
+    });
+
+    /* ================================
+     * Home Reserve & Pair Toggle
+     * ================================ */
+    document.getElementById("btn-toggle-pair").addEventListener("click", () => {
+      state.pairEnabled = !state.pairEnabled;
+      showToast(state.pairEnabled ? "ふたり口座をONにしました" : "ふたり口座をOFFにしました");
+      saveState();
+    });
+
+    document.getElementById("btn-edit-reserve").addEventListener("click", () => {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-roseDeep">積立口座（別枠）の編集</h2>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
+          </div>
+          <form id="reserve-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">現在の預金残高（円）</label>
+              <input name="reserveBalance" type="number" min="0" value="${Number(state.reserveBalance ?? 300000)}" required
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">毎月の積立額（円）</label>
+              <input name="reserveMonthly" type="number" min="0" value="${Number(state.reserveMonthly ?? 50000)}" required
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">メモ（車検・使った履歴など）</label>
+              <input name="reserveMemo" value="${escapeHtml(state.reserveMemo || "")}" placeholder="例：車検で-80,000円使用"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold">
+              保存する
+            </button>
+          </form>
+        </div>
+      `);
+      document.getElementById("reserve-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.reserveBalance = Number(fd.get("reserveBalance") || 0);
+        state.reserveMonthly = Number(fd.get("reserveMonthly") || 0);
+        state.reserveMemo = String(fd.get("reserveMemo") || "").trim();
+        closeModal();
+        showToast("積立口座を更新しました");
+        saveState();
+      });
+    });
+
+    /* ================================
+     * Fixed Costs Tab (5 Patterns, Salary, Filter, Edit, Long-press Sort)
+     * ================================ */
     function renderFixed() {
-      const fixedSum = state.fixed.reduce((s, f) => s + Number(f.amount || 0), 0);
-      document.getElementById("fixed-total").textContent = yen(fixedSum);
+      if (!state.patterns.some((p) => p.id === state.activePatternId)) {
+        state.activePatternId = state.patterns[0].id;
+      }
+      const pat = getPattern(state.activePatternId);
+      const items = pat.items || [];
 
-      const filterRow = document.getElementById("cat-filter-row");
-      let chipsHtml = `<button type="button" data-cat="all"
-        class="cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
-          activeCat === "all"
-            ? "bg-roseSoft text-white border-roseSoft"
-            : "bg-white text-cocoaMuted border-roseBorder"
-        }">すべて</button>`;
+      // Pattern chips (up to 5)
+      const patRow = document.getElementById("pattern-chips-row");
+      let patHtml = state.patterns.map((p) => {
+        const active = p.id === state.activePatternId;
+        return `<button type="button" onclick="selectPattern('${p.id}')"
+          class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+            active
+              ? "bg-roseDeep text-white border-roseDeep shadow-sm"
+              : "bg-blush text-cocoaMuted border-roseBorder"
+          }">${escapeHtml(p.name)}</button>`;
+      }).join("");
+      if (state.patterns.length < 5) {
+        patHtml += `<button type="button" onclick="addNewPattern()"
+          class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border border-dashed border-roseSoft text-roseDeep bg-white">＋パターン</button>`;
+      }
+      patRow.innerHTML = patHtml;
 
-      state.categories.forEach((cat) => {
-        const isActive = activeCat === cat.id;
-        chipsHtml += `<button type="button" data-cat="${cat.id}"
-          style="background:${isActive ? cat.color : '#FFFFFF'}; border-color:${isActive ? '#D88FA0' : '#F2DCE1'};"
-          class="cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border text-cocoa transition">
-          ${escapeHtml(cat.name)}
-        </button>`;
+      // Salary input & summary
+      const salaryInput = document.getElementById("fixed-salary-input");
+      if (document.activeElement !== salaryInput) {
+        salaryInput.value = Number(state.salary || 0);
+      }
+
+      const totalFixed = items.reduce((s, it) => s + Number(it.amount || 0), 0);
+      const remaining = Number(state.salary || 0) - totalFixed;
+      const ratio = state.salary > 0 ? Math.min(100, Math.round((totalFixed / state.salary) * 100)) : 0;
+
+      document.getElementById("fixed-total-main").textContent = yen(totalFixed);
+      const remEl = document.getElementById("fixed-remaining-main");
+      remEl.textContent = yen(remaining);
+      remEl.className = `text-2xl font-bold mt-0.5 ${remaining >= 0 ? "text-[#4D7A6D]" : "text-roseDeep"}`;
+      document.getElementById("fixed-ratio-bar").style.width = `${ratio}%`;
+      document.getElementById("fixed-ratio-text").textContent = `固定費 ${ratio}%`;
+      document.getElementById("remaining-ratio-text").textContent = `残り予算 ${Math.max(0, 100 - ratio)}%`;
+
+      // Payment filter button styles
+      document.querySelectorAll(".pay-filter-btn").forEach((btn) => {
+        const isActive = btn.dataset.payfilter === activePayFilter;
+        btn.className = isActive
+          ? "pay-filter-btn flex-1 py-1.5 rounded-full text-[11px] font-bold border bg-roseSoft text-white border-roseSoft transition"
+          : "pay-filter-btn flex-1 py-1.5 rounded-full text-[11px] font-bold border bg-white text-cocoaMuted border-roseBorder transition";
       });
-      filterRow.innerHTML = chipsHtml;
-      filterRow.querySelectorAll(".cat-chip").forEach((chip) => {
-        chip.addEventListener("click", () => {
-          activeCat = chip.dataset.cat;
-          renderFixed();
-        });
-      });
 
-      const list = activeCat === "all"
-        ? state.fixed
-        : state.fixed.filter((f) => f.catId === activeCat);
+      // Category filter chips
+      const catRow = document.getElementById("cat-filter-row");
+      catRow.innerHTML =
+        `<button type="button" onclick="setCatFilter('all')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border ${
+          activeCatFilter === "all" ? "bg-roseSoft text-white border-roseSoft" : "bg-white text-cocoaMuted border-roseBorder"
+        }">すべて</button>` +
+        state.categories.map((c) => {
+          const active = activeCatFilter === c.id;
+          return `<button type="button" onclick="setCatFilter('${c.id}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border ${
+            active ? "bg-roseSoft text-white border-roseSoft" : "bg-white text-cocoaMuted border-roseBorder"
+          }">${escapeHtml(c.name)}</button>`;
+        }).join("");
+
+      // Filtered items
+      const filtered = items.filter((it) => {
+        const matchCat = activeCatFilter === "all" || it.catId === activeCatFilter;
+        const matchPay = activePayFilter === "all" || it.payMethod === activePayFilter;
+        return matchCat && matchPay;
+      });
 
       const listEl = document.getElementById("fixed-list");
-      if (list.length === 0) {
-        listEl.innerHTML = `<div class="bg-white border border-roseBorder rounded-[20px] p-6 text-center text-xs text-cocoaMuted shadow-rose">このカテゴリの固定費はまだ登録されていません</div>`;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white border border-roseBorder rounded-[20px] p-6 text-center text-xs text-cocoaMuted shadow-rose">該当する固定費がありません</div>`;
         return;
       }
 
-      listEl.innerHTML = list.map((item) => {
-        const cat = state.categories.find((c) => c.id === item.catId) || { name: "未分類", color: "#F9E5EA" };
+      listEl.innerHTML = filtered.map((it) => {
+        const cat = state.categories.find((c) => c.id === it.catId) || { name: "その他", color: "#F2DCE1" };
+        const pay = PAY_METHOD_META[it.payMethod] || PAY_METHOD_META.other;
         return `
-          <div class="bg-white border border-roseBorder rounded-[20px] p-3.5 shadow-rose flex items-center justify-between gap-3">
+          <div class="fixed-item-card bg-white border border-roseBorder rounded-[20px] p-3.5 shadow-rose flex items-center justify-between gap-2 cursor-pointer"
+               data-id="${it.id}">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0" style="background:${cat.color};">
-                ${escapeHtml(item.icon || "📝")}
+              <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background:${escapeHtml(cat.color)};">
+                ${escapeHtml(it.icon || "📝")}
               </div>
               <div class="min-w-0">
-                <p class="text-sm font-bold text-cocoa truncate">${escapeHtml(item.name)}</p>
-                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-cocoa" style="background:${cat.color};">
-                  ${escapeHtml(cat.name)}
-                </span>
+                <p class="text-sm font-bold text-cocoa truncate">${escapeHtml(it.name)}</p>
+                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-cocoa" style="background:${escapeHtml(cat.color)};">${escapeHtml(cat.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:${pay.bg};color:${pay.text};">${pay.label}</span>
+                </div>
               </div>
             </div>
             <div class="text-right shrink-0">
-              <p class="text-sm font-bold text-cocoa">${yen(item.amount)}</p>
-              <button type="button" onclick="deleteFixed('${item.id}')" class="mt-1 text-[10px] font-bold text-roseDeep bg-roseLight px-2.5 py-0.5 rounded-full active:scale-95 transition">
-                削除
-              </button>
+              <p class="text-sm font-bold text-cocoa">${yen(it.amount)}</p>
+              <p class="text-[9px] text-cocoaMuted mt-0.5">長押し移動</p>
             </div>
           </div>
         `;
       }).join("");
+
+      attachFixedCardInteractions();
     }
 
+    window.selectPattern = function (id) {
+      state.activePatternId = id;
+      saveState();
+    };
+
+    window.addNewPattern = function () {
+      if (state.patterns.length >= 5) {
+        showToast("パターンは最大5つまでです");
+        return;
+      }
+      const id = uid();
+      state.patterns.push({
+        id,
+        name: `パターン${state.patterns.length + 1}`,
+        items: []
+      });
+      state.activePatternId = id;
+      showToast("新しいパターンを作成しました");
+      saveState();
+    };
+
+    window.setCatFilter = function (catId) {
+      activeCatFilter = catId;
+      renderFixed();
+    };
+
+    document.querySelectorAll(".pay-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activePayFilter = btn.dataset.payfilter;
+        renderFixed();
+      });
+    });
+
+    document.getElementById("fixed-salary-input").addEventListener("input", (e) => {
+      state.salary = Number(e.target.value || 0);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {}
+      renderHome();
+      const pat = getPattern(state.activePatternId);
+      const totalFixed = (pat.items || []).reduce((s, it) => s + Number(it.amount || 0), 0);
+      const remaining = state.salary - totalFixed;
+      const ratio = state.salary > 0 ? Math.min(100, Math.round((totalFixed / state.salary) * 100)) : 0;
+      const remEl = document.getElementById("fixed-remaining-main");
+      remEl.textContent = yen(remaining);
+      remEl.className = `text-2xl font-bold mt-0.5 ${remaining >= 0 ? "text-[#4D7A6D]" : "text-roseDeep"}`;
+      document.getElementById("fixed-ratio-bar").style.width = `${ratio}%`;
+      document.getElementById("fixed-ratio-text").textContent = `固定費 ${ratio}%`;
+      document.getElementById("remaining-ratio-text").textContent = `残り予算 ${Math.max(0, 100 - ratio)}%`;
+    });
+
+    document.getElementById("btn-rename-pattern").addEventListener("click", () => {
+      const pat = getPattern(state.activePatternId);
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-roseDeep">パターン名の変更</h2>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
+          </div>
+          <form id="rename-pat-form" class="space-y-3">
+            <input name="name" required value="${escapeHtml(pat.name)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold">変更する</button>
+          </form>
+          ${state.patterns.length > 1 ? `<button type="button" onclick="deleteActivePattern()" class="w-full py-2.5 rounded-2xl bg-roseLight text-roseDeep text-xs font-bold">このパターンを削除</button>` : ""}
+        </div>
+      `);
+      document.getElementById("rename-pat-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = String(new FormData(e.target).get("name") || "").trim();
+        if (name) pat.name = name;
+        closeModal();
+        showToast("パターン名を変更しました");
+        saveState();
+      });
+    });
+
+    window.deleteActivePattern = function () {
+      if (state.patterns.length <= 1) return;
+      state.patterns = state.patterns.filter((p) => p.id !== state.activePatternId);
+      state.activePatternId = state.patterns[0].id;
+      if (state.homePatternId === state.activePatternId || !state.patterns.some((p) => p.id === state.homePatternId)) {
+        state.homePatternId = state.patterns[0].id;
+      }
+      closeModal();
+      showToast("パターンを削除しました");
+      saveState();
+    };
+
+    document.getElementById("btn-open-cat-modal").addEventListener("click", () => {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-roseDeep">カテゴリを追加</h2>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
+          </div>
+          <form id="cat-form" class="space-y-3">
+            <input name="name" required placeholder="例：推し活、ペット" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">カラー</label>
+              <input name="color" type="color" value="#F7D9E0" class="w-full h-11 p-1 rounded-2xl bg-white border border-roseBorder" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold">追加する</button>
+          </form>
+        </div>
+      `);
+      document.getElementById("cat-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.categories.push({
+          id: uid(),
+          name: String(fd.get("name")).trim(),
+          color: String(fd.get("color"))
+        });
+        closeModal();
+        showToast("カテゴリを追加しました");
+        saveState();
+      });
+    });
+
+    function openFixedItemModal(existingItem = null) {
+      const isEdit = Boolean(existingItem);
+      const pat = getPattern(state.activePatternId);
+      const currentIcon = existingItem ? existingItem.icon : "💰";
+      const currentCatId = existingItem ? existingItem.catId : (state.categories[0]?.id || "");
+      const currentPay = existingItem ? existingItem.payMethod : "bank";
+
+      const emojiButtons = EMOJI_PALETTE.map((em) =>
+        `<button type="button" onclick="document.getElementById('fi-icon').value='${em}'"
+          class="w-9 h-9 rounded-xl bg-white border border-roseBorder text-lg flex items-center justify-center active:scale-90 transition">${em}</button>`
+      ).join("");
+
+      const catOptions = state.categories.map((c) =>
+        `<option value="${c.id}" ${c.id === currentCatId ? "selected" : ""}>${escapeHtml(c.name)}</option>`
+      ).join("");
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-roseDeep">${isEdit ? "固定費を編集" : "固定費を追加"}</h2>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
+          </div>
+          <form id="fixed-item-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">項目名</label>
+              <input name="name" required value="${escapeHtml(existingItem?.name || "")}" placeholder="例：医療保険、ネイル"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">金額（円）</label>
+              <input name="amount" type="number" min="0" required value="${existingItem ? Number(existingItem.amount) : ""}" placeholder="3500"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">アイコン（タップで選択）</label>
+              <div class="flex flex-wrap gap-1.5 mb-2">${emojiButtons}</div>
+              <input id="fi-icon" name="icon" value="${escapeHtml(currentIcon)}"
+                class="w-full px-3.5 py-2 rounded-2xl bg-white border border-roseBorder text-lg text-center" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-cocoaMuted mb-1">カテゴリ</label>
+                <select name="catId" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-roseBorder text-xs font-bold">${catOptions}</select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-cocoaMuted mb-1">支払い方法</label>
+                <select name="payMethod" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-roseBorder text-xs font-bold">
+                  <option value="bank" ${currentPay === "bank" ? "selected" : ""}>口座振替</option>
+                  <option value="card" ${currentPay === "card" ? "selected" : ""}>クレカ</option>
+                  <option value="other" ${currentPay === "other" ? "selected" : ""}>その他</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold">
+              ${isEdit ? "更新する" : "追加する"}
+            </button>
+          </form>
+          ${isEdit ? `<button type="button" onclick="deleteFixedItem('${existingItem.id}')" class="w-full py-2.5 rounded-2xl bg-roseLight text-roseDeep text-xs font-bold">この固定費を削除</button>` : ""}
+        </div>
+      `);
+
+      document.getElementById("fixed-item-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const data = {
+          name: String(fd.get("name")).trim(),
+          amount: Number(fd.get("amount") || 0),
+          icon: String(fd.get("icon") || "📝").trim(),
+          catId: String(fd.get("catId")),
+          payMethod: String(fd.get("payMethod")),
+          accountId: "acc_main"
+        };
+        if (isEdit) {
+          Object.assign(existingItem, data);
+          showToast("固定費を更新しました");
+        } else {
+          pat.items.push({ id: uid(), ...data });
+          showToast("固定費を追加しました");
+        }
+        closeModal();
+        saveState();
+      });
+    }
+
+    document.getElementById("btn-open-fixed-modal").addEventListener("click", () => openFixedItemModal(null));
+
+    window.deleteFixedItem = function (itemId) {
+      const pat = getPattern(state.activePatternId);
+      pat.items = pat.items.filter((it) => it.id !== itemId);
+      closeModal();
+      showToast("固定費を削除しました");
+      saveState();
+    };
+
+    /* Long-press Drag & Drop + Tap to Edit */
+    function attachFixedCardInteractions() {
+      const listEl = document.getElementById("fixed-list");
+      const cards = Array.from(listEl.querySelectorAll(".fixed-item-card"));
+      let pressTimer = null;
+      let draggingCard = null;
+      let startY = 0;
+      let moved = false;
+
+      cards.forEach((card) => {
+        const startPress = (clientY) => {
+          moved = false;
+          startY = clientY;
+          pressTimer = setTimeout(() => {
+            draggingCard = card;
+            card.classList.add("dragging");
+            if (navigator.vibrate) navigator.vibrate(25);
+          }, 320);
+        };
+
+        const movePress = (clientY) => {
+          if (Math.abs(clientY - startY) > 8 && !draggingCard) {
+            clearTimeout(pressTimer);
+            moved = true;
+          }
+          if (!draggingCard) return;
+          cards.forEach((c) => c.classList.remove("drag-over"));
+          const el = document.elementFromPoint(window.innerWidth / 2, clientY);
+          const target = el ? el.closest(".fixed-item-card") : null;
+          if (target && target !== draggingCard) {
+            target.classList.add("drag-over");
+          }
+        };
+
+        const endPress = (clientY) => {
+          clearTimeout(pressTimer);
+          if (draggingCard) {
+            const el = document.elementFromPoint(window.innerWidth / 2, clientY);
+            const target = el ? el.closest(".fixed-item-card") : null;
+            draggingCard.classList.remove("dragging");
+            cards.forEach((c) => c.classList.remove("drag-over"));
+
+            if (target && target !== draggingCard) {
+              const pat = getPattern(state.activePatternId);
+              const fromIdx = pat.items.findIndex((x) => x.id === draggingCard.dataset.id);
+              const toIdx = pat.items.findIndex((x) => x.id === target.dataset.id);
+              if (fromIdx > -1 && toIdx > -1) {
+                const [item] = pat.items.splice(fromIdx, 1);
+                pat.items.splice(toIdx, 0, item);
+                saveState();
+                showToast("順番を入れ替えました");
+              }
+            }
+            draggingCard = null;
+          } else if (!moved) {
+            const pat = getPattern(state.activePatternId);
+            const item = pat.items.find((x) => x.id === card.dataset.id);
+            if (item) openFixedItemModal(item);
+          }
+        };
+
+        card.addEventListener("touchstart", (e) => startPress(e.touches[0].clientY), { passive: true });
+        card.addEventListener("touchmove", (e) => {
+          if (draggingCard) e.preventDefault();
+          movePress(e.touches[0].clientY);
+        }, { passive: false });
+        card.addEventListener("touchend", (e) => endPress(e.changedTouches[0].clientY));
+
+        card.addEventListener("mousedown", (e) => startPress(e.clientY));
+        card.addEventListener("mousemove", (e) => { if (e.buttons === 1) movePress(e.clientY); });
+        card.addEventListener("mouseup", (e) => endPress(e.clientY));
+        card.addEventListener("mouseleave", () => {
+          if (!draggingCard) clearTimeout(pressTimer);
+        });
+      });
+    }
+
+    /* ================================
+     * Point Cards Tab
+     * ================================ */
     function renderPoints() {
       const grid = document.getElementById("point-grid");
       if (state.points.length === 0) {
@@ -635,27 +1284,141 @@
         return;
       }
 
-      grid.innerHTML = state.points.map((p) => `
-        <div class="point-card-deco rounded-[20px] p-4 text-white shadow-rose min-h-[112px] flex flex-col justify-between"
-          style="background:${escapeHtml(p.color || '#E5A4B3')};">
-          <div class="flex items-start justify-between relative z-10">
-            <div class="w-7 h-7 rounded-xl bg-white/25 flex items-center justify-center text-xs font-bold">
-              ${escapeHtml((p.name || "P").slice(0, 1))}
+      grid.innerHTML = state.points.map((p) => {
+        const shopCount = (p.shops || []).length;
+        return `
+          <div onclick="openPointDetail('${p.id}')"
+            class="point-card-deco rounded-[20px] p-4 text-white shadow-rose min-h-[116px] flex flex-col justify-between cursor-pointer active:scale-[0.97] transition"
+            style="background:${escapeHtml(p.color || '#E5A4B3')};">
+            <div class="flex items-start justify-between relative z-10">
+              <div class="w-7 h-7 rounded-xl bg-white/25 flex items-center justify-center text-xs font-bold">
+                ${escapeHtml((p.name || "P").slice(0, 1))}
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-white/25 text-[9px] font-bold">
+                ${shopCount}店舗
+              </span>
             </div>
-            <button type="button" onclick="deletePoint('${p.id}')"
-              class="w-6 h-6 rounded-full bg-white/25 hover:bg-white/40 text-white text-xs flex items-center justify-center active:scale-90 transition"
-              aria-label="削除">
-              ×
-            </button>
+            <div class="relative z-10 mt-3">
+              <p class="text-sm font-bold leading-tight truncate">${escapeHtml(p.name)}</p>
+              <p class="text-[11px] opacity-90 mt-1 truncate">${escapeHtml(p.note || "タップで詳細")}</p>
+            </div>
           </div>
-          <div class="relative z-10 mt-3">
-            <p class="text-sm font-bold leading-tight truncate">${escapeHtml(p.name)}</p>
-            <p class="text-[11px] opacity-90 mt-1 truncate">${escapeHtml(p.note || "メモなし")}</p>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
+    document.getElementById("btn-open-point-modal").addEventListener("click", () => {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-roseDeep">ポイントカードを追加</h2>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
+          </div>
+          <form id="point-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">カード名</label>
+              <input name="name" required placeholder="例：Pontaポイント" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">メモ</label>
+              <input name="note" placeholder="例：ローソン・ホットペッパー" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-cocoaMuted mb-1">カードカラー</label>
+              <input name="color" type="color" value="#E5A4B3" class="w-full h-11 p-1 rounded-2xl bg-white border border-roseBorder" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold">追加する</button>
+          </form>
+        </div>
+      `);
+      document.getElementById("point-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.points.push({
+          id: uid(),
+          name: String(fd.get("name")).trim(),
+          note: String(fd.get("note") || "").trim(),
+          color: String(fd.get("color")),
+          shops: []
+        });
+        closeModal();
+        showToast("カードを追加しました");
+        saveState();
+      });
+    });
+
+    window.openPointDetail = function (pointId) {
+      const p = state.points.find((x) => x.id === pointId);
+      if (!p) return;
+      if (!p.shops) p.shops = [];
+
+      const shopsHtml = p.shops.length === 0
+        ? `<p class="text-xs text-cocoaMuted text-center py-3 bg-white border border-roseBorder rounded-2xl">まだよく行くお店が登録されていません</p>`
+        : p.shops.map((s, idx) => `
+            <div class="p-3 rounded-2xl bg-white border border-roseBorder flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-cocoa truncate">${escapeHtml(s.name)}</p>
+                <p class="text-[10px] text-cocoaMuted mt-0.5">${escapeHtml(s.rule || "付与ルール未設定")}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-0.5 rounded-full bg-roseLight text-roseDeep text-xs font-bold">${escapeHtml(s.rate)}%</span>
+                <button type="button" onclick="deletePointShop('${p.id}', ${idx})" class="text-xs text-cocoaMuted px-1">×</button>
+              </div>
+            </div>
+          `).join("");
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-roseDeep">${escapeHtml(p.name)} が使えるお店</h2>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
+          </div>
+          <div class="space-y-2">${shopsHtml}</div>
+          <form id="point-shop-form" class="pt-3 border-t border-roseBorder space-y-2.5">
+            <p class="text-xs font-bold text-cocoa">＋ 使えるお店を登録</p>
+            <input name="name" required placeholder="お店名（例：ENEOS、マクドナルド）" class="w-full px-3 py-2 rounded-xl bg-white border border-roseBorder text-xs" />
+            <div class="grid grid-cols-3 gap-2">
+              <input name="rate" type="number" step="0.1" required placeholder="還元率%" class="px-3 py-2 rounded-xl bg-white border border-roseBorder text-xs text-center" />
+              <input name="rule" placeholder="例：100円＝1pt" class="col-span-2 px-3 py-2 rounded-xl bg-white border border-roseBorder text-xs" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-xs font-bold">お店を登録</button>
+          </form>
+          <button type="button" onclick="deletePointCard('${p.id}')" class="w-full py-2.5 rounded-2xl bg-roseLight text-roseDeep text-xs font-bold">このカードを削除</button>
+        </div>
+      `);
+
+      document.getElementById("point-shop-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        p.shops.push({
+          name: String(fd.get("name")).trim(),
+          rate: String(fd.get("rate") || "0.5").trim(),
+          rule: String(fd.get("rule") || "").trim()
+        });
+        saveState();
+        openPointDetail(p.id);
+        showToast("お店を登録しました");
+      });
+    };
+
+    window.deletePointShop = function (pointId, idx) {
+      const p = state.points.find((x) => x.id === pointId);
+      if (!p) return;
+      p.shops.splice(idx, 1);
+      saveState();
+      openPointDetail(pointId);
+    };
+
+    window.deletePointCard = function (pointId) {
+      state.points = state.points.filter((x) => x.id !== pointId);
+      closeModal();
+      showToast("カードを削除しました");
+      saveState();
+    };
+
+    /* ================================
+     * Shops Tab
+     * ================================ */
     function renderShops() {
       const grid = document.getElementById("shop-grid");
       if (state.shops.length === 0) {
@@ -687,255 +1450,6 @@
       }).join("");
     }
 
-    /* ================================
-     * Home Actions
-     * ================================ */
-    document.getElementById("btn-quick-save").addEventListener("click", () => {
-      state.cash = Number(state.cash) + 10000;
-      launchConfetti();
-      showToast("えらいっ！+¥10,000 貯金できました✨");
-      saveState();
-    });
-
-    document.getElementById("btn-edit-cash").addEventListener("click", () => {
-      openModal(`
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-roseDeep">現金貯金を編集</h2>
-            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
-          </div>
-          <form id="cash-form" class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">現在の現金貯金（円）</label>
-              <input name="cash" type="number" min="0" value="${state.cash}" required
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm text-cocoa focus:outline-none focus:ring-2 focus:ring-roseSoft/50" />
-            </div>
-            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold shadow-sm">
-              保存する
-            </button>
-          </form>
-        </div>
-      `);
-      document.getElementById("cash-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        state.cash = Number(new FormData(e.target).get("cash") || 0);
-        closeModal();
-        showToast("現金貯金を更新しました");
-        saveState();
-      });
-    });
-
-    document.getElementById("btn-edit-invest").addEventListener("click", () => {
-      openModal(`
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-roseDeep">NISA・投資の評価額を更新</h2>
-            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
-          </div>
-          <form id="invest-form" class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">現在の評価額（円）</label>
-              <input name="invest" type="number" min="0" value="${state.invest}" required
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm text-cocoa focus:outline-none focus:ring-2 focus:ring-roseSoft/50" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">含み益・損益（円）</label>
-              <input name="profit" type="number" value="${state.profit}" required
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm text-cocoa focus:outline-none focus:ring-2 focus:ring-roseSoft/50" />
-            </div>
-            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold shadow-sm">
-              保存する
-            </button>
-          </form>
-        </div>
-      `);
-      document.getElementById("invest-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        state.invest = Number(fd.get("invest") || 0);
-        state.profit = Number(fd.get("profit") || 0);
-        closeModal();
-        showToast("評価額を更新しました");
-        saveState();
-      });
-    });
-
-    /* ================================
-     * Fixed Costs & Categories Actions
-     * ================================ */
-    document.getElementById("btn-open-fixed-modal").addEventListener("click", () => {
-      const catOpts = state.categories.map((c) =>
-        `<option value="${c.id}">${escapeHtml(c.name)}</option>`
-      ).join("");
-      const emojiBtns = FIXED_EMOJIS.map((em, idx) => `
-        <button type="button" data-emoji="${em}"
-          class="emoji-btn h-10 rounded-xl text-xl flex items-center justify-center border transition ${
-            idx === 0 ? "bg-roseLight border-roseDeep" : "bg-white border-roseBorder"
-          }">${em}</button>
-      `).join("");
-
-      openModal(`
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-roseDeep">固定費を追加</h2>
-            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
-          </div>
-          <form id="fixed-form" class="space-y-3">
-            <input type="hidden" name="icon" id="fixed-icon-val" value="${FIXED_EMOJIS[0]}" />
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1.5">アイコンを選ぶ</label>
-              <div class="grid grid-cols-6 gap-1.5">${emojiBtns}</div>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">項目名</label>
-              <input name="name" type="text" required placeholder="例：Wi-Fi代、サブスク"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">金額（円）</label>
-              <input name="amount" type="number" min="0" required placeholder="3000"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">カテゴリ</label>
-              <select name="catId" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm">
-                ${catOpts}
-              </select>
-            </div>
-            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold shadow-sm">
-              追加する
-            </button>
-          </form>
-        </div>
-      `);
-
-      modalBody.querySelectorAll(".emoji-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          document.getElementById("fixed-icon-val").value = b.dataset.emoji;
-          modalBody.querySelectorAll(".emoji-btn").forEach((el) => {
-            el.className = el === b
-              ? "emoji-btn h-10 rounded-xl text-xl flex items-center justify-center border transition bg-roseLight border-roseDeep"
-              : "emoji-btn h-10 rounded-xl text-xl flex items-center justify-center border transition bg-white border-roseBorder";
-          });
-        });
-      });
-
-      document.getElementById("fixed-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        state.fixed.push({
-          id: uid(),
-          name: String(fd.get("name") || "").trim(),
-          amount: Number(fd.get("amount") || 0),
-          icon: String(fd.get("icon") || "📝"),
-          catId: String(fd.get("catId")),
-        });
-        closeModal();
-        showToast("固定費を追加しました");
-        saveState();
-      });
-    });
-
-    window.deleteFixed = function (id) {
-      state.fixed = state.fixed.filter((f) => f.id !== id);
-      showToast("固定費を削除しました");
-      saveState();
-    };
-
-    document.getElementById("btn-open-cat-modal").addEventListener("click", () => {
-      openModal(`
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-roseDeep">カテゴリを追加</h2>
-            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
-          </div>
-          <form id="cat-form" class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">カテゴリ名</label>
-              <input name="name" type="text" required placeholder="例：推し活、ペット、習い事"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">カテゴリカラー</label>
-              <input name="color" type="color" value="#F7D9E0"
-                class="w-full h-11 p-1 rounded-2xl bg-white border border-roseBorder cursor-pointer" />
-            </div>
-            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold shadow-sm">
-              追加する
-            </button>
-          </form>
-        </div>
-      `);
-      document.getElementById("cat-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        state.categories.push({
-          id: uid(),
-          name: String(fd.get("name") || "").trim(),
-          color: String(fd.get("color") || "#F7D9E0"),
-        });
-        closeModal();
-        showToast("カテゴリを追加しました");
-        saveState();
-      });
-    });
-
-    /* ================================
-     * Point Card Actions
-     * ================================ */
-    document.getElementById("btn-open-point-modal").addEventListener("click", () => {
-      openModal(`
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-roseDeep">ポイントカードを追加</h2>
-            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
-          </div>
-          <form id="point-form" class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">カード名</label>
-              <input name="name" type="text" required placeholder="例：Pontaポイント"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">メモ（どこで貯められるか）</label>
-              <input name="note" type="text" placeholder="例：ローソン・ホットペッパー"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">カードカラー</label>
-              <input name="color" type="color" value="#E5A4B3"
-                class="w-full h-11 p-1 rounded-2xl bg-white border border-roseBorder cursor-pointer" />
-            </div>
-            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold shadow-sm">
-              追加する
-            </button>
-          </form>
-        </div>
-      `);
-      document.getElementById("point-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        state.points.push({
-          id: uid(),
-          name: String(fd.get("name") || "").trim(),
-          note: String(fd.get("note") || "").trim(),
-          color: String(fd.get("color") || "#E5A4B3"),
-        });
-        closeModal();
-        showToast("ポイントカードを追加しました");
-        saveState();
-      });
-    });
-
-    window.deletePoint = function (id) {
-      state.points = state.points.filter((p) => p.id !== id);
-      showToast("カードを削除しました");
-      saveState();
-    };
-
-    /* ================================
-     * Shop Actions
-     * ================================ */
     document.getElementById("btn-open-shop-modal").addEventListener("click", () => {
       openModal(`
         <div class="space-y-4">
@@ -944,71 +1458,58 @@
             <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
           </div>
           <form id="shop-form" class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">お店の名前</label>
-              <input name="name" type="text" required placeholder="例：スターバックス、ドラッグストア"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cocoaMuted mb-1">絵文字アイコン（画像なしの場合）</label>
-              <input name="emoji" type="text" value="🏪"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-lg text-center" />
-            </div>
+            <input name="name" required placeholder="お店の名前" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-sm" />
+            <input name="emoji" value="🏪" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder text-lg text-center" />
             <div>
               <label class="block text-xs font-bold text-cocoaMuted mb-1">お店の写真・画像（任意）</label>
-              <input id="shop-img-file" type="file" accept="image/*"
-                class="w-full px-3 py-2 rounded-2xl bg-white border border-roseBorder text-xs text-cocoaMuted" />
+              <input id="shop-img-file" type="file" accept="image/*" class="w-full px-3 py-2 rounded-2xl bg-white border border-roseBorder text-xs" />
             </div>
-            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold shadow-sm">
-              追加する
-            </button>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-sm font-bold">追加する</button>
           </form>
         </div>
       `);
-
       document.getElementById("shop-form").addEventListener("submit", (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        const name = String(fd.get("name") || "").trim();
+        const name = String(fd.get("name")).trim();
         const emoji = String(fd.get("emoji") || "🏪").trim();
         const file = document.getElementById("shop-img-file").files?.[0];
-
-        const pushShop = (imgData) => {
-          state.shops.push({ id: uid(), name, emoji, img: imgData, rates: [] });
+        const push = (img) => {
+          state.shops.push({ id: uid(), name, emoji, img, rates: [] });
           closeModal();
           showToast("お店を追加しました");
           saveState();
         };
-
         if (file) {
           const reader = new FileReader();
-          reader.onload = () => pushShop(String(reader.result));
+          reader.onload = () => push(String(reader.result));
           reader.readAsDataURL(file);
         } else {
-          pushShop("");
+          push("");
         }
       });
     });
 
     window.openShopDetail = function (shopId) {
-      const shop = state.shops.find((s) => s.id === shopId);
-      if (!shop) return;
+      const s = state.shops.find((x) => x.id === shopId);
+      if (!s) return;
+      if (!s.rates) s.rates = [];
 
-      const visual = shop.img
-        ? `<img src="${shop.img}" alt="${escapeHtml(shop.name)}" class="w-full h-32 object-cover rounded-2xl" />`
-        : `<div class="w-full h-24 rounded-2xl bg-gradient-to-br from-blush to-roseLight flex items-center justify-center text-4xl">${escapeHtml(shop.emoji || "🏪")}</div>`;
+      const visual = s.img
+        ? `<img src="${s.img}" alt="${escapeHtml(s.name)}" class="w-full h-32 object-cover rounded-2xl" />`
+        : `<div class="w-full h-24 rounded-2xl bg-gradient-to-br from-blush to-roseLight flex items-center justify-center text-4xl">${escapeHtml(s.emoji || "🏪")}</div>`;
 
-      const ratesHtml = (shop.rates || []).length === 0
+      const ratesHtml = s.rates.length === 0
         ? `<p class="text-xs text-cocoaMuted text-center py-3 bg-white border border-roseBorder rounded-2xl">まだポイントが登録されていません</p>`
-        : shop.rates.map((r, i) => `
-            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white border border-roseBorder">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2 h-2 rounded-full bg-roseSoft shrink-0"></span>
-                <span class="text-xs font-bold text-cocoa truncate">${escapeHtml(r.name)}</span>
+        : s.rates.map((r, i) => `
+            <div class="p-3 rounded-2xl bg-white border border-roseBorder flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-cocoa truncate">${escapeHtml(r.name)}</p>
+                <p class="text-[10px] text-cocoaMuted mt-0.5">${escapeHtml(r.rule || "付与ルール未設定")}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="px-2.5 py-0.5 rounded-full bg-roseLight text-roseDeep text-xs font-bold">${escapeHtml(r.rate)}%</span>
-                <button type="button" onclick="deleteShopRate('${shop.id}', ${i})" class="text-xs text-cocoaMuted hover:text-roseDeep px-1">×</button>
+                <button type="button" onclick="deleteShopRate('${s.id}', ${i})" class="text-xs text-cocoaMuted px-1">×</button>
               </div>
             </div>
           `).join("");
@@ -1016,65 +1517,55 @@
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-roseDeep">${escapeHtml(shop.name)} のポイント</h2>
+            <h2 class="text-base font-bold text-roseDeep">${escapeHtml(s.name)} のポイント</h2>
             <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
           </div>
-
           ${visual}
-
           <div class="space-y-2">${ratesHtml}</div>
-
-          <form id="rate-form" class="pt-3 border-t border-roseBorder space-y-2.5">
+          <form id="shop-rate-form" class="pt-3 border-t border-roseBorder space-y-2.5">
             <p class="text-xs font-bold text-cocoa">＋ 使えるポイントを追加</p>
+            <input name="name" required placeholder="ポイント名（例：楽天ポイント）" class="w-full px-3 py-2 rounded-xl bg-white border border-roseBorder text-xs" />
             <div class="grid grid-cols-3 gap-2">
-              <input name="name" required placeholder="ポイント名"
-                class="col-span-2 px-3 py-2 rounded-2xl bg-white border border-roseBorder text-xs" />
-              <input name="rate" type="number" step="0.1" required placeholder="還元率%"
-                class="px-3 py-2 rounded-2xl bg-white border border-roseBorder text-xs text-center" />
+              <input name="rate" type="number" step="0.1" required placeholder="還元率%" class="px-3 py-2 rounded-xl bg-white border border-roseBorder text-xs text-center" />
+              <input name="rule" placeholder="例：100円＝1pt" class="col-span-2 px-3 py-2 rounded-xl bg-white border border-roseBorder text-xs" />
             </div>
-            <button type="submit" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-xs font-bold">
-              ポイントを追加
-            </button>
+            <button type="submit" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-roseSoft to-roseDeep text-white text-xs font-bold">ポイントを追加</button>
           </form>
-
-          <button type="button" onclick="deleteShop('${shop.id}')"
-            class="w-full py-2.5 rounded-2xl bg-roseLight text-roseDeep text-xs font-bold">
-            このお店を削除
-          </button>
+          <button type="button" onclick="deleteShop('${s.id}')" class="w-full py-2.5 rounded-2xl bg-roseLight text-roseDeep text-xs font-bold">このお店を削除</button>
         </div>
       `);
 
-      document.getElementById("rate-form").addEventListener("submit", (e) => {
+      document.getElementById("shop-rate-form").addEventListener("submit", (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        if (!shop.rates) shop.rates = [];
-        shop.rates.push({
-          name: String(fd.get("name") || "").trim(),
+        s.rates.push({
+          name: String(fd.get("name")).trim(),
           rate: String(fd.get("rate") || "0.5").trim(),
+          rule: String(fd.get("rule") || "").trim()
         });
         saveState();
-        openShopDetail(shop.id);
+        openShopDetail(s.id);
         showToast("ポイントを追加しました");
       });
     };
 
     window.deleteShopRate = function (shopId, idx) {
-      const shop = state.shops.find((s) => s.id === shopId);
-      if (!shop) return;
-      shop.rates.splice(idx, 1);
+      const s = state.shops.find((x) => x.id === shopId);
+      if (!s) return;
+      s.rates.splice(idx, 1);
       saveState();
       openShopDetail(shopId);
     };
 
     window.deleteShop = function (shopId) {
-      state.shops = state.shops.filter((s) => s.id !== shopId);
+      state.shops = state.shops.filter((x) => x.id !== shopId);
       closeModal();
       showToast("お店を削除しました");
       saveState();
     };
 
     /* ================================
-     * Settings (Export & Reset)
+     * Settings (Export / Import / Reset)
      * ================================ */
     document.getElementById("open-settings-btn").addEventListener("click", () => {
       openModal(`
@@ -1084,15 +1575,16 @@
             <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-roseLight text-cocoa">×</button>
           </div>
           <p class="text-xs text-cocoaMuted leading-relaxed bg-white border border-roseBorder p-3.5 rounded-2xl">
-            入力したデータ（資産・固定費・ポイント・お店・画像）はこのブラウザに自動保存されています。
+            入力したデータ・並べ替え順序・お店画像はブラウザに自動保存されています。
           </p>
           <div class="space-y-2.5">
-            <button type="button" onclick="exportBackup()"
-              class="w-full py-3 rounded-2xl bg-[#E3F1E8] text-[#4F735E] text-sm font-bold">
+            <button type="button" onclick="exportBackup()" class="w-full py-3 rounded-2xl bg-[#E3F1E8] text-[#4F735E] text-sm font-bold">
               📥 JSONで書き出す（バックアップ）
             </button>
-            <button type="button" onclick="openResetConfirm()"
-              class="w-full py-3 rounded-2xl bg-roseLight text-roseDeep text-sm font-bold">
+            <button type="button" onclick="document.getElementById('json-import-input').click()" class="w-full py-3 rounded-2xl bg-blush border border-roseBorder text-cocoa text-sm font-bold">
+              📤 JSONを読み込んで復元する
+            </button>
+            <button type="button" onclick="openResetConfirm()" class="w-full py-3 rounded-2xl bg-roseLight text-roseDeep text-sm font-bold">
               🔄 初期状態にリセットする
             </button>
           </div>
@@ -1113,6 +1605,29 @@
       showToast("バックアップを書き出しました");
     };
 
+    document.getElementById("json-import-input").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed.patterns) || !Array.isArray(parsed.accounts)) {
+            showToast("形式が正しくありません");
+            return;
+          }
+          state = parsed;
+          closeModal();
+          showToast("データを復元しました");
+          saveState();
+        } catch (err) {
+          showToast("読み込みに失敗しました");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
     window.openResetConfirm = function () {
       openModal(`
         <div class="space-y-4 text-center py-2">
@@ -1129,13 +1644,13 @@
 
     window.executeReset = function () {
       state = structuredClone(DEFAULT_STATE);
-      activeCat = "all";
+      activeCatFilter = "all";
+      activePayFilter = "all";
       closeModal();
       showToast("初期状態にリセットしました");
       saveState();
     };
 
-    // Initial render
     renderAll();
   </script>
 </body>
